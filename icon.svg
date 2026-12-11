@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="chipBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1D63DC"/>
+      <stop offset="100%" stop-color="#1E40AF"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#chipBg)"/>
+  <g stroke="#FFFFFF" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- Outer Package -->
+    <rect x="136" y="136" width="240" height="240" rx="32" fill="#1D63DC" fill-opacity="0.25"/>
+    <!-- Inner Silicon Die -->
+    <rect x="196" y="196" width="120" height="120" rx="14" fill="#FFFFFF" fill-opacity="0.16"/>
+    <circle cx="228" cy="228" r="10" fill="#FFFFFF" stroke="none"/>
+    <!-- Top Pins -->
+    <line x1="192" y1="88" x2="192" y2="136"/>
+    <line x1="256" y1="88" x2="256" y2="136"/>
+    <line x1="320" y1="88" x2="320" y2="136"/>
+    <!-- Bottom Pins -->
+    <line x1="192" y1="376" x2="192" y2="424"/>
+    <line x1="256" y1="376" x2="256" y2="424"/>
+    <line x1="320" y1="376" x2="320" y2="424"/>
+    <!-- Left Pins -->
+    <line x1="88" y1="192" x2="136" y2="192"/>
+    <line x1="88" y1="256" x2="136" y2="256"/>
+    <line x1="88" y1="320" x2="136" y2="320"/>
+    <!-- Right Pins -->
+    <line x1="376" y1="192" x2="424" y2="192"/>
+    <line x1="376" y1="256" x2="424" y2="256"/>
+    <line x1="376" y1="320" x2="424" y2="320"/>
+  </g>
+</svg>
