@@ -1,1 +1,94 @@
-if(!self.define){let e,s={};const n=(n,i)=>(n=new URL(n+".js",i).href,s[n]||new Promise(s=>{if("document"in self){const e=document.createElement("script");e.src=n,e.onload=s,document.head.appendChild(e)}else e=n,importScripts(n),s()}).then(()=>{let e=s[n];if(!e)throw new Error(`Module ${n} didn’t register its module`);return e}));self.define=(i,c)=>{const o=e||("document"in self?document.currentScript.src:"")||location.href;if(s[o])return;let r={};const a=e=>n(e,o),t={module:{uri:o},exports:r,require:a};s[o]=Promise.all(i.map(e=>t[e]||a(e))).then(e=>(c(...e),r))}}define(["./workbox-835c8c05"],function(e){"use strict";self.skipWaiting(),e.clientsClaim(),e.precacheAndRoute([{url:"pwa-maskable-512x512.png",revision:"6cbacafd98a177987440aa5c354fd2b5"},{url:"pwa-512x512.png",revision:"e4d1248861e7244b114a034f152a3351"},{url:"pwa-192x192.png",revision:"b685e498189ce4d54cd3b8638bc33e62"},{url:"index.html",revision:"13ccdf686df68fb41632b59ecc4c141d"},{url:"icon.svg",revision:"6bff84fb27dfe8a24db10c156c90dd65"},{url:"apple-touch-icon.png",revision:"4085f43388de95ad61877b88854a5847"},{url:"assets/workbox-window.prod.es5-Bd17z0YL.js",revision:null},{url:"assets/index-D_Vflx-9.js",revision:null},{url:"assets/index-4WbTtIuy.css",revision:null},{url:"apple-touch-icon.png",revision:"4085f43388de95ad61877b88854a5847"},{url:"icon.svg",revision:"6bff84fb27dfe8a24db10c156c90dd65"},{url:"pwa-192x192.png",revision:"b685e498189ce4d54cd3b8638bc33e62"},{url:"pwa-512x512.png",revision:"e4d1248861e7244b114a034f152a3351"},{url:"pwa-maskable-512x512.png",revision:"6cbacafd98a177987440aa5c354fd2b5"},{url:"manifest.webmanifest",revision:"65624cc360864bd4e6d3ec2e2455ba9c"}],{}),e.cleanupOutdatedCaches(),e.registerRoute(new e.NavigationRoute(e.createHandlerBoundToURL("index.html"))),e.registerRoute(/^https:\/\/fonts\.googleapis\.com\/.*/i,new e.CacheFirst({cacheName:"google-fonts-cache",plugins:[new e.ExpirationPlugin({maxEntries:10,maxAgeSeconds:31536e3}),new e.CacheableResponsePlugin({statuses:[0,200]})]}),"GET"),e.registerRoute(/^https:\/\/fonts\.gstatic\.com\/.*/i,new e.CacheFirst({cacheName:"gstatic-fonts-cache",plugins:[new e.ExpirationPlugin({maxEntries:10,maxAgeSeconds:31536e3}),new e.CacheableResponsePlugin({statuses:[0,200]})]}),"GET")});
+const CACHE_NAME = 'emmc-list-pwa-v1';
+
+const CORE_ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './pwa-192x192.png',
+  './pwa-512x512.png',
+  './pwa-maskable-512x512.png',
+  './apple-touch-icon.png',
+  './icon.svg',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.allSettled(
+        CORE_ASSETS.map((asset) =>
+          cache.add(new Request(asset, { cache: 'reload' })).catch(() => undefined)
+        )
+      )
+    )
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE_NAME)
+            .map((oldKey) => caches.delete(oldKey))
+        )
+      )
+      .then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+
+  const url = new URL(request.url);
+
+  // Only cache same-origin app shell & static assets; keep external APIs (RTDB, Workers) live
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  // Skip Vite dev internal endpoints so local HMR/dev never breaks
+  if (
+    url.pathname.includes('/@vite') ||
+    url.pathname.includes('/@react-refresh') ||
+    url.pathname.includes('/node_modules/')
+  ) {
+    return;
+  }
+
+  // Navigation requests: Network-first with offline index.html fallback
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match('./index.html').then((cached) => cached || caches.match('./')))
+    );
+    return;
+  }
+
+  // Static assets (JS, CSS, PNG, SVG, manifest): Stale-while-revalidate
+  event.respondWith(
+    caches.match(request).then((cachedResponse) => {
+      const networkFetch = fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.ok) {
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return networkResponse;
+        })
+        .catch(() => cachedResponse);
+
+      return cachedResponse || networkFetch;
+    })
+  );
+});
